@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dados Coletados - Scraper Google Maps</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
+    <style>
+        :root {
+            --primary: #667eea;
+            --secondary: #764ba2;
+        }
+        
+        body {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .navbar {
+            background: rgba(255,255,255,0.95) !important;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .navbar-brand {
+            font-weight: 600;
+            color: var(--primary) !important;
+        }
+        
+        .container-main {
+            padding: 40px 20px;
+        }
+        
+        .card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .card-header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            border: none;
+            border-radius: 10px 10px 0 0;
+            padding: 20px;
+        }
+        
+        .btn-export {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border: none;
+            padding: 10px 20px;
+            font-weight: 600;
+            margin: 5px;
+        }
+        
+        .btn-export:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .form-label {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+        }
+        
+        .form-control, .form-select {
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            padding: 10px 15px;
+        }
+        
+        .form-control:focus, .form-select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        }
+        
+        .table {
+            background: white;
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        
+        .stat-label {
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .nav-links {
+            gap: 10px;
+        }
+        
+        .nav-link {
+            border-radius: 8px;
+            padding: 8px 15px !important;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-link:hover {
+            background: #f0f0f0;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-light">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-map-marker-alt"></i> Scraper Google Maps
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <div class="navbar-nav ms-auto nav-links">
+                    <a class="nav-link" href="/">Scraper</a>
+                    <a class="nav-link active" href="/dados">Dados Coletados</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-main">
+        <!-- Estatísticas -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <i class="fas fa-building" style="font-size: 32px; color: var(--primary);"></i>
+                    <div class="stat-value" id="totalEstab">0</div>
+                    <div class="stat-label">Estabelecimentos</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <i class="fas fa-map" style="font-size: 32px; color: var(--secondary);"></i>
+                    <div class="stat-value" id="totalCidades">0</div>
+                    <div class="stat-label">Cidades Coletadas</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <i class="fas fa-search" style="font-size: 32px; color: #10b981;"></i>
+                    <div class="stat-value" id="totalPalavras">0</div>
+                    <div class="stat-label">Palavras-chave</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <i class="fas fa-download" style="font-size: 32px; color: #f59e0b;"></i>
+                    <button class="btn btn-sm btn-export" onclick="exportarExcel()">
+                        <i class="fas fa-file-excel"></i> Excel
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filtros -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5><i class="fas fa-filter"></i> Filtros</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <label class="form-label">Palavra-chave</label>
+                        <input type="text" class="form-control" id="filterPalavra" placeholder="Filtrar por palavra-chave">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Cidade</label>
+                        <input type="text" class="form-control" id="filterCidade" placeholder="Filtrar por cidade">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Comunidade</label>
+                        <input type="text" class="form-control" id="filterComunidade" placeholder="Filtrar por comunidade">
+                    </div>
+                </div>
+                <button class="btn btn-export mt-3" onclick="aplicarFiltros()">
+                    <i class="fas fa-search"></i> Buscar
+                </button>
+                <button class="btn btn-secondary mt-3" onclick="limparFiltros()">
+                    <i class="fas fa-redo"></i> Limpar
+                </button>
+            </div>
+        </div>
+
+        <!-- Tabela de dados -->
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-table"></i> Estabelecimentos Coletados</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover" id="dadosTable">
+                        <thead>
+                            <tr>
+                                <th>Nome</th>
+                                <th>Telefone</th>
+                                <th>Email</th>
+                                <th>Endereço</th>
+                                <th>Cidade</th>
+                                <th>Rating</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de detalhes -->
+    <div class="modal fade" id="detalhesModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Detalhes do Estabelecimento</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="modalContent">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let dadosGlobais = [];
+
+        async function carregarDados() {
+            try {
+                const response = await fetch('/api/estabelecimentos');
+                const data = await response.json();
+                dadosGlobais = data.dados;
+                exibirTabela(data.dados);
+                carregarEstatisticas();
+            } catch (error) {
+                console.error('Erro ao carregar dados:', error);
+            }
+        }
+
+        function exibirTabela(dados) {
+            const tableBody = document.getElementById('tableBody');
+            tableBody.innerHTML = '';
+
+            dados.forEach(est => {
+                const row = `<tr>
+                    <td><strong>${est.nome || '-'}</strong></td>
+                    <td>${est.telefone || '-'}</td>
+                    <td>${est.email || '-'}</td>
+                    <td>${est.endereco ? est.endereco.substring(0, 30) + '...' : '-'}</td>
+                    <td>${est.cidade || '-'}</td>
+                    <td>${est.rating ? est.rating + ' ⭐' : '-'}</td>
+                    <td>
+                        <button class="btn btn-sm btn-primary" onclick="verDetalhes(${est.id})">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </td>
+                </tr>`;
+                tableBody.innerHTML += row;
+            });
+        }
+
+        function verDetalhes(id) {
+            const est = dadosGlobais.find(e => e.id === id);
+            if (!est) return;
+
+            let html = `
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><strong>Nome:</strong> ${est.nome || '-'}</p>
+                        <p><strong>Telefone:</strong> ${est.telefone || '-'}</p>
+                        <p><strong>Email:</strong> ${est.email || '-'}</p>
+                        <p><strong>Website:</strong> ${est.website ? `<a href="${est.website}" target="_blank">${est.website}</a>` : '-'}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>Endereço:</strong> ${est.endereco || '-'}</p>
+                        <p><strong>Cidade:</strong> ${est.cidade || '-'}</p>
+                        <p><strong>Comunidade:</strong> ${est.comunidade || '-'}</p>
+                        <p><strong>Rating:</strong> ${est.rating ? est.rating + ' stars (' + est.reviews + ' reviews)' : '-'}</p>
+                    </div>
+                </div>
+                <hr>
+                <p><strong>Horário:</strong></p>
+                <p>${est.horario ? '<pre>' + est.horario + '</pre>' : '-'}</p>
+                <p><strong>Data do Scraping:</strong> ${est.data_scraping || '-'}</p>
+            `;
+
+            document.getElementById('modalContent').innerHTML = html;
+            new bootstrap.Modal(document.getElementById('detalhesModal')).show();
+        }
+
+        async function carregarEstatisticas() {
+            try {
+                const response = await fetch('/api/estatisticas');
+                const data = await response.json();
+                
+                document.getElementById('totalEstab').textContent = data.total_estabelecimentos;
+                
+                const totalCidades = Object.values(data.por_comunidade).reduce((acc, cidades) => acc + cidades.length, 0);
+                document.getElementById('totalCidades').textContent = totalCidades;
+                
+                document.getElementById('totalPalavras').textContent = data.palavras_chave_buscadas.length;
+            } catch (error) {
+                console.error('Erro ao carregar estatísticas:', error);
+            }
+        }
+
+        function aplicarFiltros() {
+            const palavra = document.getElementById('filterPalavra').value.toLowerCase();
+            const cidade = document.getElementById('filterCidade').value.toLowerCase();
+            const comunidade = document.getElementById('filterComunidade').value.toLowerCase();
+
+            const filtrados = dadosGlobais.filter(est => {
+                return (
+                    (!palavra || est.palavra_chave.toLowerCase().includes(palavra)) &&
+                    (!cidade || est.cidade.toLowerCase().includes(cidade)) &&
+                    (!comunidade || est.comunidade.toLowerCase().includes(comunidade))
+                );
+            });
+
+            exibirTabela(filtrados);
+        }
+
+        function limparFiltros() {
+            document.getElementById('filterPalavra').value = '';
+            document.getElementById('filterCidade').value = '';
+            document.getElementById('filterComunidade').value = '';
+            exibirTabela(dadosGlobais);
+        }
+
+        function exportarExcel() {
+            const palavra = document.getElementById('filterPalavra').value || '';
+            const cidade = document.getElementById('filterCidade').value || '';
+            const comunidade = document.getElementById('filterComunidade').value || '';
+
+            let url = '/api/export/excel?';
+            if (palavra) url += `palavra_chave=${palavra}&`;
+            if (cidade) url += `cidade=${cidade}&`;
+            if (comunidade) url += `comunidade=${comunidade}`;
+
+            window.location.href = url;
+        }
+
+        // Carregar dados ao iniciar
+        carregarDados();
+    </script>
+</body>
+</html>
